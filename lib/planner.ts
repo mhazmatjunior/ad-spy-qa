@@ -42,7 +42,17 @@ TASKS:
 - compare: two or more named groups side by side. Use compareGroups (each with a short label and its own conditions; "conditions" still apply to all groups), or groupBy creator_vs_non_creator for "creator vs non-creator / other ads". Set metric + stats if a number is compared (e.g. average days running).
 - limit: how many ads to show (1-20, default 8).
 
-UNSUPPORTED: set supported=false with a short reason when the question is not about these ads (weather, news, general knowledge, coding...) or needs data the table does not have: ad spend, budgets, impressions, reach, views, clicks, CTR, conversions, sales, revenue, ROAS, engagement (likes/comments/shares on ads), demographics or targeting, other countries, or changes over time / trends. For supported=false, still fill every field (task "list", empty arrays, nulls, sortDirection "desc", limit 8).
+UNSUPPORTED: set supported=false and pick unsupportedKind when the question can't be answered from these ads:
+- off_topic: not about these ads at all (weather, news, general knowledge, coding...)
+- spend: ad spend or budgets
+- performance: clicks, CTR, conversions, sales, revenue, ROAS
+- reach: impressions, reach, views
+- engagement: likes, comments or shares on the ads
+- audience: demographics, age, gender or targeting
+- other_countries: ads in countries other than the US
+- trends: changes over time or trends (we have one snapshot)
+- other_data: anything else the table does not have
+For supported=true, unsupportedKind is null. For supported=false, still fill every field (task "list", empty arrays, nulls, sortDirection "desc", limit 8).
 
 Fill every field. Unused fields: empty arrays or null.`;
 

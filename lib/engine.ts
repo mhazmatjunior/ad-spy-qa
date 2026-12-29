@@ -1,6 +1,19 @@
 // Runs a validated plan over the ads and writes the answer. Every number is calculated here.
 // No 'server-only' import, so tests can run it directly.
-import { COLLECTED_ON, type Condition, type Plan } from './plan';
+import { COLLECTED_ON, type Condition, type Plan, type UNSUPPORTED_KINDS } from './plan';
+
+// Fixed refusal sentences. The AI only chooses which one applies.
+const UNSUPPORTED_TEXT: Record<(typeof UNSUPPORTED_KINDS)[number], string> = {
+    off_topic: 'I can only answer questions about these 300 ads.',
+    spend: "Meta doesn't publish how much brands spend on these ads, so I can't answer that.",
+    performance: "The Ad Library has no clicks, conversions or sales data, so I can't say how well an ad performs. The winner score (days running + variants) is the closest signal here.",
+    reach: "The Ad Library doesn't show impressions, reach or views for these ads, so I can't answer that.",
+    engagement: "The data doesn't include likes, comments or shares on the ads, so I can't answer that.",
+    audience: "The data doesn't include who the ads are shown to (age, gender or targeting), so I can't answer that.",
+    other_countries: `These are 300 ads from the US Ad Library only, so I can't answer for other countries.`,
+    trends: `The data is one snapshot collected on 22 Dec 2026, so I can't show changes over time.`,
+    other_data: "The ad data doesn't include what's needed to answer that.",
+};
 
 export interface Row {
     ad_archive_id: string;
@@ -284,7 +297,7 @@ export function runPlan(plan: Plan, all: Row[]): EngineResult {
     const total = all.length;
     const understood = plan.supported ? describePlan(plan) : 'Not something the ad data can answer';
     if (!plan.supported) {
-        return { understood, text: plan.unsupportedReason ?? "The ad data can't answer that.", shown: [], matching: 0, total };
+        return { understood, text: UNSUPPORTED_TEXT[plan.unsupportedKind ?? 'other_data'], shown: [], matching: 0, total };
     }
 
     const allConds = [...plan.conditions, ...plan.subsetConditions, ...plan.compareGroups.flatMap((g) => g.conditions)];

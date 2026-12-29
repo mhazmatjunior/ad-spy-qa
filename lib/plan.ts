@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 export const COLLECTED_ON = '2026-12-22'; // the day the ads were scraped
-export const PLANNER_VERSION = 'p3'; // bump when the prompt or schema changes (old saved plans are ignored)
+export const PLANNER_VERSION = 'p4'; // bump when the prompt or schema changes (old saved plans are ignored)
 
 export const TEXT_FIELDS = ['keyword', 'brand', 'creator', 'link_domain', 'cta', 'platform'] as const;
 export const LABEL_FIELDS = ['offer_type', 'angle_type', 'hook_type', 'format'] as const;
@@ -23,6 +23,8 @@ export const OFFER_TYPES = ['discount', 'bogo', 'free_gift', 'free_shipping', 't
 export const ANGLE_TYPES = ['problem_solution', 'testimonial', 'founder_story', 'ingredient_science', 'before_after', 'offer_led', 'contrarian', 'lifestyle', 'education', 'other'] as const;
 export const HOOK_TYPES = ['question', 'bold_claim', 'problem', 'story', 'social_proof', 'offer', 'curiosity', 'other'] as const;
 export const FORMATS = ['VIDEO', 'IMAGE', 'DCO', 'CAROUSEL', 'DPA'] as const;
+// Why a question can't be answered. The AI only picks one; the sentence shown is written in code (lib/engine.ts).
+export const UNSUPPORTED_KINDS = ['off_topic', 'spend', 'performance', 'reach', 'engagement', 'audience', 'other_countries', 'trends', 'other_data'] as const;
 export const PLATFORMS = ['FACEBOOK', 'INSTAGRAM', 'AUDIENCE_NETWORK', 'MESSENGER', 'THREADS'] as const;
 
 // ---------- Zod (what we accept) ----------
@@ -62,7 +64,7 @@ const ConditionZ = z
 export const PlanZ = z
     .object({
         supported: z.boolean(),
-        unsupportedReason: z.string().max(300).nullable(),
+        unsupportedKind: z.enum(UNSUPPORTED_KINDS).nullable(),
         task: z.enum(TASKS),
         conditions: z.array(ConditionZ).max(12),
         subsetConditions: z.array(ConditionZ).max(8),
@@ -81,7 +83,7 @@ export const PlanZ = z
     .superRefine((p, ctx) => {
         const bad = (msg: string) => ctx.addIssue({ code: 'custom', message: msg });
         if (!p.supported) {
-            if (!p.unsupportedReason) bad('unsupported plans need a reason');
+            if (!p.unsupportedKind) bad('unsupported plans need unsupportedKind');
             return;
         }
         if (p.task === 'distinct_count' && !p.distinctField) bad('distinct_count needs distinctField');
@@ -115,10 +117,10 @@ const conditionJson = {
 export const PLAN_JSON_SCHEMA = {
     type: 'object',
     additionalProperties: false,
-    required: ['supported', 'unsupportedReason', 'task', 'conditions', 'subsetConditions', 'metric', 'stats', 'distinctField', 'groupBy', 'compareGroups', 'sortBy', 'sortDirection', 'limit'],
+    required: ['supported', 'unsupportedKind', 'task', 'conditions', 'subsetConditions', 'metric', 'stats', 'distinctField', 'groupBy', 'compareGroups', 'sortBy', 'sortDirection', 'limit'],
     properties: {
         supported: { type: 'boolean' },
-        unsupportedReason: nullable('string'),
+        unsupportedKind: { type: ['string', 'null'], enum: [...UNSUPPORTED_KINDS, null] },
         task: { type: 'string', enum: [...TASKS] },
         conditions: { type: 'array', items: conditionJson },
         subsetConditions: { type: 'array', items: conditionJson },
