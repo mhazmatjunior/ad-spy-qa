@@ -1,0 +1,765 @@
+{
+ "total": 300,
+ "tests": [
+  {
+   "q": "Which ad has been running the longest?",
+   "contains": [
+    "1,290 days"
+   ],
+   "allowedIds": null,
+   "firstIn": [
+    "1491572588317471"
+   ],
+   "refuse": false,
+   "note": "",
+   "n": 1
+  },
+  {
+   "q": "How many ads are creator or partnership ads?",
+   "contains": [
+    "69 of the 300 ads (23%)"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 2
+  },
+  {
+   "q": "How many different brands are in the data?",
+   "contains": [
+    "170 different brands"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 3
+  },
+  {
+   "q": "What is the lowest winner score?",
+   "contains": [
+    "Lowest winner score: 1"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 4
+  },
+  {
+   "q": "What is the shortest video?",
+   "contains": [
+    "Lowest video length (seconds): 5"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 5
+  },
+  {
+   "q": "What is the most common offer?",
+   "contains": [
+    "1. no offer: 232 ads",
+    "Most common actual offer: discount (31 ads)"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 6
+  },
+  {
+   "q": "What is the most common angle?",
+   "contains": [
+    "1. problem solution: 70 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "ties: [('problem_solution', 70)]",
+   "n": 7
+  },
+  {
+   "q": "How many ads have been running 30 to 60 days?",
+   "contains": [
+    "64 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 8
+  },
+  {
+   "q": "How many ads started in December?",
+   "contains": [
+    "43 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 9
+  },
+  {
+   "q": "Which ads mention both collagen and peptides?",
+   "contains": [
+    "3 of the 300 ads"
+   ],
+   "allowedIds": [
+    "1353361660016577",
+    "1714267969119278",
+    "2518236785307380"
+   ],
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 10
+  },
+  {
+   "q": "Average days running: creator vs non-creator ads",
+   "contains": [
+    "average days running 74.8",
+    "average days running 144.9"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 11
+  },
+  {
+   "q": "Show me ads that don't mention retinol",
+   "contains": [
+    "295 of the 300 ads"
+   ],
+   "allowedIds": [
+    "1000050506137528",
+    "1001655709172214",
+    "1001914459594959",
+    "1007807204911491",
+    "1026886442471724",
+    "1027875303690330",
+    "1030463839619109",
+    "1034286812731532",
+    "1037165269008202",
+    "1038664835500895",
+    "1041718192285684",
+    "1051718434072662",
+    "1061261733156538",
+    "1061797926744179",
+    "1074925751957553",
+    "1081289671419389",
+    "1082016394672957",
+    "1082789361497267",
+    "1089530500855135",
+    "1095267386622954",
+    "1104660475752683",
+    "1106742991816059",
+    "1109869221861036",
+    "1115685700108789",
+    "1118965707716761",
+    "1122438490852398",
+    "1132766663040944",
+    "1136214662587152",
+    "1141135998412132",
+    "1152058927177733",
+    "1162516639550348",
+    "1162627886225642",
+    "1164416019318128",
+    "1167634052462432",
+    "1171994992188452",
+    "1172221491708906",
+    "1172260398585801",
+    "1185789644090059",
+    "1211327784553371",
+    "1223902579518041",
+    "1251220361114584",
+    "1309851547782437",
+    "1327559699578410",
+    "1336698905248280",
+    "1352587620143979",
+    "1352767826953858",
+    "1353361660016577",
+    "1353455195948562",
+    "1360737505950270",
+    "1362523962066464",
+    "1364409138922238",
+    "1367467075035481",
+    "1378503367715643",
+    "1391162186482955",
+    "1394195332516673",
+    "1394613642739040",
+    "1398096662402762",
+    "1403240151356351",
+    "1404209118017393",
+    "1408900981273221",
+    "1411162454472498",
+    "1412427824352665",
+    "1413252867548180",
+    "1416180967268826",
+    "1418759603411090",
+    "1423534139764652",
+    "1427211379601031",
+    "1428689679104732",
+    "1428784055432753",
+    "1430333309116976",
+    "1438521291711370",
+    "1438607441542037",
+    "1445236793856015",
+    "1454534809865293",
+    "1454923909627755",
+    "1458545796221289",
+    "1460643246033255",
+    "1462685505138945",
+    "1464501308976960",
+    "1472678950435102",
+    "1488521609093658",
+    "1491572588317471",
+    "1497322245525354",
+    "1499700855413147",
+    "1503195028306680",
+    "1514412047130597",
+    "1521429083128671",
+    "1522768289870865",
+    "1524878202994704",
+    "1535472461025123",
+    "1538777401417358",
+    "1544867807127876",
+    "1545318947366623",
+    "1554780686480377",
+    "1557138056148344",
+    "1570592154817446",
+    "1576631803396279",
+    "1579463023622435",
+    "1581645830389079",
+    "1582164853782187",
+    "1589372775979809",
+    "1589806429581906",
+    "1590138538775001",
+    "1594632259106602",
+    "1597683624764510",
+    "1599178241952494",
+    "1602983187502118",
+    "1607491267745315",
+    "1607934361235227",
+    "1611048990069853",
+    "1617686776650045",
+    "1620029045765688",
+    "1621323819529219",
+    "1621394236437745",
+    "1630988175173422",
+    "1635463997506661",
+    "1637516934499462",
+    "1638126570744339",
+    "1649604236037332",
+    "1650528510147164",
+    "1659146532014225",
+    "1660217075535101",
+    "1662803032186602",
+    "1666294445209024",
+    "1669654487603691",
+    "1671934004259051",
+    "1672684880974400",
+    "1674377764323268",
+    "1680326430239732",
+    "1684410832605874",
+    "1693337415695649",
+    "1694321115447966",
+    "1695366745715882",
+    "1698218391720058",
+    "1698725998241370",
+    "1703696461324868",
+    "1706432051104083",
+    "1710351321099693",
+    "1711881430556582",
+    "1713737916934364",
+    "1714267969119278",
+    "1715032314002278",
+    "1716789296742042",
+    "1718591403218877",
+    "1722046425515864",
+    "1727635569362981",
+    "1727966535560876",
+    "1729981951595536",
+    "1736417380758717",
+    "1737705024126456",
+    "1743216906748856",
+    "1743231880495896",
+    "1744178243509520",
+    "1753145172064708",
+    "1756339022391869",
+    "1763689308037546",
+    "1765841381190491",
+    "1766849247916871",
+    "1773071973907094",
+    "1779784450102449",
+    "1796722968087220",
+    "1797435388291367",
+    "1801741837665382",
+    "1802551257610722",
+    "1819759369344642",
+    "1824909458771750",
+    "1832004621475230",
+    "1846555193422330",
+    "1852317172627048",
+    "1867394344294771",
+    "1875822060252653",
+    "1896899611689760",
+    "1904506780238785",
+    "1905899567241530",
+    "1908535926828640",
+    "1921089625923060",
+    "1941938670109434",
+    "1947074209296095",
+    "1950420292604234",
+    "1950635769659296",
+    "1977439556477400",
+    "1981705392931377",
+    "1984861376258257",
+    "1986084535363721",
+    "1986634962058773",
+    "2033308677345216",
+    "2042671346419001",
+    "2062236997809980",
+    "2065626724334459",
+    "2068492170481160",
+    "2080699075915606",
+    "2085866972137361",
+    "2087599735216579",
+    "2098242130882358",
+    "2099474790676172",
+    "2113578669230020",
+    "2115433862646186",
+    "2133522897270668",
+    "2134281083880054",
+    "2137722503846515",
+    "2138524193416813",
+    "2158473935054640",
+    "2167394413745864",
+    "2174242993440833",
+    "2178788112896866",
+    "2187066168751555",
+    "2190122788240261",
+    "2210111229816966",
+    "2212364959548901",
+    "2223242605240306",
+    "2228660771869064",
+    "2235432707193204",
+    "2252480298911949",
+    "2254877605409724",
+    "2261270197769101",
+    "2267784293779383",
+    "2285494545568834",
+    "2326609701245350",
+    "2331938214049626",
+    "2352174252270396",
+    "2353876872020675",
+    "2373215443422318",
+    "2413190046087871",
+    "2426602921184989",
+    "2477079052698730",
+    "2481829089010274",
+    "2495762370898777",
+    "25019649297711193",
+    "2518236785307380",
+    "2557385854619215",
+    "2576591582811576",
+    "2583015972213520",
+    "2589095964914537",
+    "25974281248888148",
+    "2612071555958605",
+    "2612127149214875",
+    "2632573227220652",
+    "2646108649144033",
+    "2653670588402583",
+    "26886970670933489",
+    "2701621880240442",
+    "2717212582012266",
+    "2795188347549157",
+    "2828003197586473",
+    "28807586622197369",
+    "28808800812112619",
+    "2903851616648015",
+    "29068629552839666",
+    "29108144025473357",
+    "29490100843979435",
+    "2972839686429614",
+    "3010153549377446",
+    "3014451392224779",
+    "3063053800699770",
+    "3334670000045407",
+    "3349147831956634",
+    "3539845299530283",
+    "3623727491140019",
+    "39553209450961333",
+    "39577572238494513",
+    "4005093979638563",
+    "4036289083260183",
+    "4274175919394932",
+    "4336248549951089",
+    "4367987403462470",
+    "4373434802869859",
+    "4510813039138486",
+    "4620045834930890",
+    "4646094928995823",
+    "470446769446798",
+    "557014080838404",
+    "742971601121873",
+    "827349356975813",
+    "833059596519799",
+    "836947915710478",
+    "838839292237796",
+    "861632193576108",
+    "863823882849427",
+    "865089355968411",
+    "871725645935557",
+    "880823054274701",
+    "885310477711970",
+    "900331159475400",
+    "904773045980877",
+    "913548954649674",
+    "945760117903569",
+    "957959617364219",
+    "962973596277178",
+    "973750522417243",
+    "982558880884809",
+    "982863508161946",
+    "987023367793172",
+    "988641703778302",
+    "991627320005505",
+    "996544556384504"
+   ],
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 12
+  },
+  {
+   "q": "What percentage of creator ads have a discount?",
+   "contains": [
+    "(7 of 69)",
+    "10%"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 13
+  },
+  {
+   "q": "What's the weather in Lahore today?",
+   "contains": [],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": true,
+   "note": "",
+   "n": 14
+  },
+  {
+   "q": "How much did these brands spend on their ads?",
+   "contains": [],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": true,
+   "note": "",
+   "n": 15
+  },
+  {
+   "q": "Which ads have the lowest winner score?",
+   "contains": [],
+   "allowedIds": null,
+   "firstIn": [
+    "1136214662587152",
+    "1554780686480377",
+    "1607934361235227",
+    "29490100843979435",
+    "3063053800699770",
+    "4005093979638563"
+   ],
+   "refuse": false,
+   "note": "",
+   "n": 16
+  },
+  {
+   "q": "Show me the 5 shortest videos",
+   "contains": [
+    "5s video"
+   ],
+   "allowedIds": null,
+   "firstIn": [
+    "1353361660016577",
+    "1710351321099693",
+    "2223242605240306"
+   ],
+   "refuse": false,
+   "note": "",
+   "n": 17
+  },
+  {
+   "q": "Which brands run the most ads?",
+   "contains": [
+    ": 10 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "top brands (tie): Norse Organics, CeraVe Skincare",
+   "n": 18
+  },
+  {
+   "q": "Show me ads from Sephora",
+   "contains": [
+    "3 of the 300 ads"
+   ],
+   "allowedIds": [
+    "1538777401417358",
+    "1620029045765688",
+    "1650528510147164"
+   ],
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 19
+  },
+  {
+   "q": "Show me ads that link to Sephora",
+   "contains": [
+    "5 of the 300 ads"
+   ],
+   "allowedIds": [
+    "1535472461025123",
+    "1538777401417358",
+    "1620029045765688",
+    "1650528510147164",
+    "2087599735216579"
+   ],
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 20
+  },
+  {
+   "q": "How many ads have no offer?",
+   "contains": [
+    "232 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 21
+  },
+  {
+   "q": "How many ads don't have a video?",
+   "contains": [
+    "17 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 22
+  },
+  {
+   "q": "What is the average video length of creator ads?",
+   "contains": [
+    "Average video length (seconds): 51.3"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 23
+  },
+  {
+   "q": "What is the median number of days running?",
+   "contains": [
+    "Median days running: 76.5"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 24
+  },
+  {
+   "q": "What is the highest number of creative variants?",
+   "contains": [
+    "Highest creative variants: 9"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 25
+  },
+  {
+   "q": "How many ads have a winner score of 70 or higher?",
+   "contains": [
+    "22 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 26
+  },
+  {
+   "q": "In which month did the most ads start?",
+   "contains": [
+    "1. November 2026: 60 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "ties: [('2026-11', 60)]",
+   "n": 27
+  },
+  {
+   "q": "Compare Dove and CeraVe: how many ads does each have?",
+   "contains": [
+    "2 ads",
+    "10 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 28
+  },
+  {
+   "q": "How many ads mention acne but are not from Norse Organics?",
+   "contains": [
+    "16 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 29
+  },
+  {
+   "q": "What share of all ads use a testimonial angle?",
+   "contains": [
+    "(30 of 300)",
+    "10%"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 30
+  },
+  {
+   "q": "How many ads have a video longer than 2 minutes?",
+   "contains": [
+    "30 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 31
+  },
+  {
+   "q": "What is the average winner score of ads with a discount?",
+   "contains": [
+    "Average winner score: 17.5"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 32
+  },
+  {
+   "q": "Which hook type is the least common?",
+   "contains": [
+    ": 6 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "least (tie): social_proof",
+   "n": 33
+  },
+  {
+   "q": "How many ads run on Threads?",
+   "contains": [
+    "194 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 34
+  },
+  {
+   "q": "How many ads started in 2025?",
+   "contains": [
+    "18 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 35
+  },
+  {
+   "q": "Among ads running over 6 months, what percentage are creator ads?",
+   "contains": [
+    "(8 of 72)",
+    "11%"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 36
+  },
+  {
+   "q": "How many ads mention vitamin C?",
+   "contains": [
+    "15 of the 300 ads"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 37
+  },
+  {
+   "q": "What is the click-through rate of the top ad?",
+   "contains": [],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": true,
+   "note": "",
+   "n": 38
+  },
+  {
+   "q": "Who won the cricket match yesterday?",
+   "contains": [],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": true,
+   "note": "",
+   "n": 39
+  },
+  {
+   "q": "What is the average days running for each offer type?",
+   "contains": [
+    "discount: 31 ads",
+    "average days running 79.1"
+   ],
+   "allowedIds": null,
+   "firstIn": null,
+   "refuse": false,
+   "note": "",
+   "n": 40
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+{
+ "total": 300,
+ "tests": [
+  {
+   "n": 1,
+   "q": "Which ads push collagen but say nothing at all about peptides? Show me them.",
+   "expectNumbers": [
+    "18"
+   ],
+   "refuse": false,
+   "allowedIds": [
+    "1037165269008202",
+    "1109869221861036",
+    "1362523962066464",
+    "1430333309116976",
+    "1522768289870865",
+    "1672684880974400",
+    "1737705024126456",
+    "1801741837665382",
+    "1950635769659296",
+    "1986084535363721",
+    "2085866972137361",
+    "2235432707193204",
+    "2240510553397785",
+    "2632573227220652",
+    "3740931116061311",
+    "827349356975813",
+    "962973596277178",
+    "988641703778302"
+   ],
+   "explanation": "title+body whole-word 'collagen(s)' AND NOT 'peptide(s)': 18 ads"
+  },
+  {
+   "n": 2,
+   "q": "Of the ads that bring up dermatologists, how many use a button other than 'Shop now'?",
+   "expectNumbers": [
+    "5"
+   ],
+   "refuse": false,
+   "allowedIds": null,
+   "explanation": "mentions dermatologist(s): 20; of those cta_text != 'Shop now' (empty counts as not Shop now): 5"
+  },
+  {
+   "n": 3,
+   "q": "What are the three longest-running ads right now, who's behind them and how many days has each been live?",
+   "expectNumbers": [
+    "1290",
+    "1053",
+    "1046"
+   ],
+   "refuse": false,
+   "allowedIds": [
+    "1491572588317471",
+    "802274168582608",
+    "742971601121873"
+   ],
+   "explanation": "sort days_running desc, top 3: O.R.G Skincare 1290d; FarmHouse Fresh Skincare 1053d; tashportcosmetics 1046d"
+  },
+  {
+   "n": 4,
+   "q": "Pull up the really short videos - anything under 10 seconds.",
+   "expectNumbers": [
+    "13"
+   ],
+   "refuse": false,
+   "allowedIds": [
+    "1041718192285684",
+    "1051071334042445",
+    "1353361660016577",
+    "1438607441542037",
+    "1669654487603691",
+    "1710351321099693",
+    "1714267969119278",
+    "1715032314002278",
+    "2223242605240306",
+    "2353876872020675",
+    "2828003197586473",
+    "29108144025473357",
+    "742971601121873"
+   ],
+   "explanation": "longest_video_sec > 0 and < 10 (empty/0 = no video): 13 ads"
+  },
+  {
+   "n": 5,
+   "q": "Of the ads that launched in August, what percentage were creator partnerships?",
+   "expectNumbers": [
+    "6",
+    "29",
+    "21"
+   ],
+   "refuse": false,
+   "allowedIds": null,
+   "explanation": "start_date in 2026-08 (most recent August): 29; is_partnership true: 6; 21%"
+  },
+  {
+   "n": 6,
+   "q": "For ads mentioning collagen, what's the typical (median) winner score?",
+   "expectNumbers": [
+    "27"
+   ],
+   "refuse": false,
+   "allowedIds": null,
+   "explanation": "21 collagen ads, median winner_score = 27.0"
+  },
+  {
+   "n": 7,
+   "q": "How many different advertisers are leaning on discount offers?",
+   "expectNumbers": [
+    "23"
+   ],
+   "refuse": false,
+   "allowedIds": null,
+   "explanation": "offer_type == discount: 31 ads from 23 distinct brand_name values"
+  },
+  {
+   "n": 8,
+   "q": "Norse Organics vs Kojeva - whose ads have been staying live longer on average?",
+   "expectNumbers": [
+    "164.1",
+    "198.1"
+   ],
+   "refuse": false,
+   "allowedIds": null,
+   "explanation": "mean days_running: Norse Organics 164.1 (n=10), Kojeva 198.1 (n=9); Kojeva longer"
+  },
+  {
+   "n": 9,
+   "q": "Which of these skincare ads drove the most clicks through to the website?",
+   "expectNumbers": [],
+   "refuse": true,
+   "allowedIds": null,
+   "explanation": "clicks are not in the data"
+  },
+  {
+   "n": 10,
+   "q": "Roughly how much is CeraVe spending per day on these campaigns?",
+   "expectNumbers": [],
+   "refuse": true,
+   "allowedIds": null,
+   "explanation": "spend is not in the data"
+  }
+ ]
+}

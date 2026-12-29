@@ -26,7 +26,8 @@ function check(t, r) {
     }
     for (const s of t.contains ?? []) if (!r.answer.includes(s)) problems.push(`answer should contain "${s}"`);
     // blind tests: key numbers that must appear (commas ignored, not part of a longer number)
-    const plain = r.answer.replace(/(\d),(\d{3})/g, '$1$2');
+    // ignore list numbers ("5. Brand") and citations ("[5]"), so a small expected number can't match them by accident
+    const plain = r.answer.replace(/(\d),(\d{3})/g, '$1$2').replace(/^\s*\d+\.\s/gm, '').replace(/\[\d+\]/g, '');
     for (const num of t.expectNumbers ?? []) {
         const re = new RegExp(`(?<![\\d.])${String(num).replace('.', '\\.')}(?![\\d]|\\.\\d)`);
         if (!re.test(plain)) problems.push(`answer should contain the number ${num}`);
@@ -62,7 +63,8 @@ for (const t of todo) {
     if (!problems.length) passed++;
     else failed.push(t.n);
     console.log(`\n${t.n}. ${problems.length ? '❌' : '✅'} ${t.q}  (${((Date.now() - started) / 1000).toFixed(1)}s${r.savedPlan ? ', saved plan' : ''})`);
-    console.log(`   Understood as: ${r.understood}`);
+    if (r.understood === undefined) console.log('   ⚠ This answer has no "Understood as" line: the live site is still running the OLD code.');
+    else console.log(`   Understood as: ${r.understood}`);
     console.log(r.answer.split('\n').map((l) => `   ${l}`).join('\n'));
     for (const p of problems) console.log(`   ⚠ ${p}`);
     if (problems.length && r.plan) console.log(`   plan: ${JSON.stringify(r.plan)}`);
