@@ -1,84 +1,66 @@
 import 'server-only';
-import { chatJson, GroqLimitError } from './groq';
-import type { Plan } from './plan';
-import { ruleBasedPlan } from './rules';
-import { runPlan, totalAds } from './search';
-import { cleanAiNote, composeAnswer } from './compose';
-import { db, type Ad } from './supabase';
+import { db } from './supabase';
+import { PLANNER_VERSION, PlanZ, type Plan } from './plan';
+import { PlanInvalid, PlannerUnavailable, normalizePlan, planQuestion } from './planner';
+import { runPlan, type Row } from './engine';
 
-// The AI only adds a short description of patterns (hooks, angles, offers) in the ads we show.
-// It is told not to write numbers, and any sentence with a number is removed anyway.
-const NOTE_SYSTEM = `You describe patterns in a small set of Facebook/Instagram ads, to answer a marketer's question.
-Rules:
-- Write 1 to 3 short sentences about what these ads have in common or how they differ: hooks, angles, offers, wording.
-- Cite ads with their number in square brackets, like [2] or [1][4].
-- Do NOT write any numbers, counts, percentages, averages, rankings or words like "most", "all", "none", "majority". Those are given separately.
-- Only use what is in the ads. Never invent brands or quotes.
-Return ONLY JSON: {"note": "..."}`;
-
-let brandCache: { at: number; brands: string[] } | null = null;
-async function knownBrands(): Promise<string[]> {
-    if (brandCache && Date.now() - brandCache.at < 10 * 60 * 1000) return brandCache.brands;
-    const { data } = await db().from('ads').select('brand_name, creator_name').limit(10000);
-    const set = new Set<string>();
-    for (const r of (data ?? []) as { brand_name: string | null; creator_name: string | null }[]) {
-        if (r.brand_name) set.add(r.brand_name);
-        if (r.creator_name) set.add(r.creator_name);
-    }
-    brandCache = { at: Date.now(), brands: [...set] };
-    return brandCache.brands;
+// All ads, loaded once every 5 minutes (300 rows). Filtering and every calculation happen in code.
+const COLUMNS =
+    'ad_archive_id, brand_name, creator_name, is_partnership, page_like_count, start_date, days_running, creative_variants, ' +
+    'winner_score, platforms, format, title, body, cta_text, link_domain, longest_video_sec, offer_type, angle_type, hook_type, hook';
+let rowsCache: { at: number; rows: Row[] } | null = null;
+export async function allAds(): Promise<Row[]> {
+    if (rowsCache && Date.now() - rowsCache.at < 5 * 60 * 1000) return rowsCache.rows;
+    const { data, error } = await db().from('ads').select(COLUMNS).order('ad_archive_id').limit(10000);
+    if (error) throw new Error(`Database error: ${error.message}`);
+    rowsCache = { at: Date.now(), rows: (data ?? []) as unknown as Row[] };
+    return rowsCache.rows;
 }
 
-function describeForNote(ad: Ad, n: number): string {
-    return [
-        `[${n}] ${ad.brand_name ?? 'Unknown brand'}${ad.creator_name ? ` (via creator ${ad.creator_name})` : ''}`,
-        ad.title ? `headline: "${ad.title}"` : '',
-        ad.body ? `text: "${ad.body.slice(0, 280).replace(/\s+/g, ' ')}"` : '',
-        ad.hook ? `hook: "${ad.hook}"` : '',
-        ad.angle ? `angle: ${ad.angle}` : '',
-        ad.offer ? `offer: ${ad.offer}` : '',
-        ad.cta_text ? `CTA: ${ad.cta_text}` : '',
-    ]
-        .filter(Boolean)
-        .join('; ');
+export function normalizeQuestion(q: string): string {
+    return q.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}%'\s-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
 }
 
-export interface AskResult {
-    answer: string;
-    ads: Ad[];
-    total: number; // matching ads
-    allAds: number; // all ads in the database
-    plan: Plan;
-    aiUsed: boolean;
+// Saved plans: the same question never costs a second AI request.
+async function savedPlan(q: string): Promise<Plan | null> {
+    const { data } = await db().from('plan_cache').select('plan').eq('question_norm', normalizeQuestion(q)).eq('version', PLANNER_VERSION).maybeSingle();
+    const parsed = data ? PlanZ.safeParse(data.plan) : null;
+    return parsed?.success ? normalizePlan(parsed.data) : null;
+}
+async function savePlan(q: string, plan: Plan): Promise<void> {
+    await db().from('plan_cache').upsert({ question_norm: normalizeQuestion(q), version: PLANNER_VERSION, plan, created_at: new Date().toISOString() }, { onConflict: 'question_norm' });
 }
 
-export async function answerQuestion(question: string, aiAllowed = true): Promise<AskResult> {
-    const [brands, all] = await Promise.all([knownBrands(), totalAds()]);
-    const plan = ruleBasedPlan(question, brands);
+export type AskOutcome =
+    | { kind: 'answer'; understood: string; answer: string; ads: Row[]; matching: number; total: number; aiUsed: boolean; cachedPlan: boolean; plan: Plan }
+    | { kind: 'error'; message: string; aiUsed: boolean };
 
-    if (plan.intent === 'unsupported') {
-        const c = composeAnswer(plan, [], all, 'none');
-        return { answer: c.text, ads: [], total: 0, allAds: all, plan, aiUsed: false };
-    }
-
-    const { rows, usedKeywords } = await runPlan(plan);
-    const composed = composeAnswer(plan, rows, all, usedKeywords);
-    const shown = composed.shown as unknown as Ad[];
-    let answer = composed.text;
+export async function answerQuestion(question: string, aiAllowed: boolean): Promise<AskOutcome> {
+    let plan = await savedPlan(question);
+    const cachedPlan = Boolean(plan);
     let aiUsed = false;
 
-    if (plan.wantsAiNote && aiAllowed && shown.length >= 2) {
-        try {
-            const out = await chatJson(NOTE_SYSTEM, `Question: ${question}\n\nAds:\n${shown.map((a, i) => describeForNote(a, i + 1)).join('\n')}`, 600);
-            const note = typeof out?.note === 'string' ? cleanAiNote(out.note, shown.length) : '';
-            if (note) {
-                answer += `\n\nPatterns (AI): ${note}`;
-                aiUsed = true;
-            }
-        } catch (err) {
-            if (!(err instanceof GroqLimitError)) console.error('AI note failed', err);
+    if (!plan) {
+        if (!aiAllowed) {
+            return { kind: 'error', aiUsed: false, message: "Today's limit for new questions is used up. Questions that were asked before still work. Please try again tomorrow." };
         }
+        try {
+            aiUsed = true;
+            plan = await planQuestion(question);
+        } catch (err) {
+            if (err instanceof PlannerUnavailable) {
+                return { kind: 'error', aiUsed, message: 'The AI that reads questions is unavailable right now, so I can\'t answer this reliably. Please try again in a minute.' };
+            }
+            if (err instanceof PlanInvalid) {
+                console.error('invalid plan', err.message);
+                return { kind: 'error', aiUsed, message: "I couldn't turn that question into a reliable search. Please rephrase it, e.g. \"How many creator ads have a discount?\"" };
+            }
+            throw err;
+        }
+        await savePlan(question, plan);
     }
 
-    return { answer, ads: shown, total: composed.matching, allAds: all, plan, aiUsed };
+    const all = await allAds();
+    const r = runPlan(plan, all);
+    return { kind: 'answer', understood: r.understood, answer: r.text, ads: r.shown, matching: r.matching, total: r.total, aiUsed, cachedPlan, plan };
 }

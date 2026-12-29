@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { answerQuestion } from '@/lib/ask';
-import { getCachedAnswer, saveAnswer } from '@/lib/cache';
 import { checkLimits, hashIp, logQuestion, markUsedAi } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
@@ -28,7 +27,7 @@ export async function POST(req: NextRequest) {
     const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
     const ipHash = hashIp(ip);
 
-    // The test script can skip the per-visitor limit and the saved answers with a secret token.
+    // The test script skips the visitor limit and the daily AI cap with a secret token.
     const testToken = process.env.TEST_TOKEN;
     const isTest = Boolean(testToken && testToken.length >= 20 && req.headers.get('x-test-token') === testToken);
 
@@ -41,28 +40,23 @@ export async function POST(req: NextRequest) {
     };
 
     try {
-        // 1) Saved answer? Free: no AI request and it doesn't count toward the visitor's limit.
-        if (!isTest) {
-            const cached = await getCachedAnswer(question);
-            if (cached) return send({ ...cached, cached: true });
-        }
-
-        // 2) Limits
-        const limit = await checkLimits(isTest ? `test-${visitorId}` : visitorId, isTest ? 'test' : ipHash, isTest);
+        const limit = await checkLimits(visitorId, ipHash, isTest);
         if (!limit.ok) return send({ error: limit.reason, remaining: 0 }, 429);
 
-        // Log before answering, so failed or slow questions still count toward the visitor's limit.
         const logId = await logQuestion(isTest ? 'test' : visitorId, isTest ? 'test' : ipHash, question);
+        const out = await answerQuestion(question, limit.aiAllowed);
+        if (out.aiUsed) await markUsedAi(logId);
 
-        // 3) Answer. Numbers come from code; the AI note (one request at most) only if today's AI cap allows.
-        const result = await answerQuestion(question, limit.aiAllowed);
-        if (result.aiUsed) await markUsedAi(logId);
-        const payload = {
-            answer: result.answer,
-            total: result.total,
-            allAds: result.allAds,
-            aiUsed: result.aiUsed,
-            ads: result.ads.map((a) => ({
+        if (out.kind === 'error') return send({ error: out.message, remaining: limit.remaining }, 503);
+        return send({
+            understood: out.understood,
+            answer: out.answer,
+            matching: out.matching,
+            allAds: out.total,
+            savedPlan: out.cachedPlan,
+            remaining: limit.remaining,
+            plan: isTest ? out.plan : undefined,
+            ads: out.ads.map((a) => ({
                 id: a.ad_archive_id,
                 brand: a.brand_name,
                 creator: a.creator_name,
@@ -70,15 +64,8 @@ export async function POST(req: NextRequest) {
                 daysRunning: a.days_running,
                 variants: a.creative_variants,
                 winnerScore: a.winner_score,
-                format: a.format,
-                angleType: a.angle_type,
-                offerType: a.offer_type,
-                adLibraryUrl: a.ad_library_url,
             })),
-        };
-        // Save the answer, unless it needed the AI note and didn't get it (so it can be retried later).
-        if (result.aiUsed || !result.plan.wantsAiNote) await saveAnswer(question, payload);
-        return send({ ...payload, remaining: limit.remaining });
+        });
     } catch (err) {
         console.error('ask failed', err);
         return send({ error: 'Something went wrong answering that. Please try again.' }, 500);

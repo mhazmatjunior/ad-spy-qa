@@ -134,3 +134,15 @@ grant execute on function public.search_ads(jsonb) to service_role;
 -- Marks which questions actually used the AI, so the daily site-wide cap only counts those.
 alter table public.ask_log add column if not exists used_ai boolean not null default false;
 create index if not exists ask_log_ai_idx on public.ask_log (used_ai, created_at desc);
+
+-- ---------------------------------------------------------------
+-- Run once in Supabase → SQL Editor.
+-- Saved question plans: the same question never costs a second AI request.
+create table if not exists public.plan_cache (
+    question_norm  text primary key,
+    version        text not null,
+    plan           jsonb not null,
+    created_at     timestamptz not null default now()
+);
+alter table public.plan_cache enable row level security;
+

@@ -1,32 +1,48 @@
-// Runs the 31 test questions (scripts/test-cases.mjs) against the app and checks each WRITTEN ANSWER
-// against the truth calculated from the database.
-// Run against the live app:  npm run test-questions -- https://ad-spy-qa.vercel.app
-// Run only some:             npm run test-questions -- https://ad-spy-qa.vercel.app 16 17 18
-// Needs TEST_TOKEN in .env.local to match the one on Vercel (it skips the per-visitor limit and saved answers).
-// Only pattern questions use the AI (a few Groq requests per full run).
-import { createClient } from '@supabase/supabase-js';
-import { TESTS, makeTruth } from './test-cases.mjs';
+// Runs test questions against the app. The correct answers come from tests/*.json, which are built from the
+// raw ads export by tests/make_expected.py (Python, separate from the app's code).
+// Run:   npm run test-questions -- https://ad-spy-qa.vercel.app                 (all 40 in tests/tests40.json)
+//        npm run test-questions -- https://ad-spy-qa.vercel.app 1-15            (a batch)
+//        npm run test-questions -- https://ad-spy-qa.vercel.app 1-10 tests/blind10.json
+// Each NEW question uses 1 Groq request (100/day on the free plan). Repeats use the saved plan (free).
+import { readFileSync } from 'node:fs';
 
 const BASE = (process.argv[2] || 'http://localhost:3000').replace(/\/$/, '');
-const only = process.argv.slice(3).map(Number).filter(Boolean);
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TEST_TOKEN } = process.env;
-if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-    console.error('Missing Supabase settings in .env.local');
-    process.exit(1);
-}
-if (!TEST_TOKEN) console.log('Warning: no TEST_TOKEN in .env.local, so the per-visitor limit (10) applies.');
+const range = process.argv[3] && /^\d+(-\d+)?$/.test(process.argv[3]) ? process.argv[3] : null;
+const file = process.argv.find((a) => a.endsWith('.json')) || 'tests/tests40.json';
+const { TEST_TOKEN } = process.env;
+if (!TEST_TOKEN) console.log('Warning: no TEST_TOKEN in .env.local, so normal limits apply.');
 
-const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const { data: all, error } = await db.from('ads').select('*').limit(10000);
-if (error) throw new Error(error.message);
-const T = makeTruth(all);
+const { tests, total } = JSON.parse(readFileSync(file, 'utf8'));
+const [from, to] = range ? range.split('-').map(Number) : [1, tests.length];
+const todo = tests.filter((t) => t.n >= from && t.n <= (to ?? from));
+
+function check(t, r) {
+    const ids = (r.ads ?? []).map((a) => a.id);
+    const problems = [];
+    if (t.refuse) {
+        if (ids.length) problems.push('should refuse, but showed ads');
+        if (new RegExp(`\\d+ of the ${total} ads`).test(r.answer)) problems.push('should refuse, but gave a count');
+        return problems;
+    }
+    for (const s of t.contains ?? []) if (!r.answer.includes(s)) problems.push(`answer should contain "${s}"`);
+    // blind tests: key numbers that must appear (commas ignored, not part of a longer number)
+    const plain = r.answer.replace(/(\d),(\d{3})/g, '$1$2');
+    for (const num of t.expectNumbers ?? []) {
+        const re = new RegExp(`(?<![\\d.])${String(num).replace('.', '\\.')}(?![\\d]|\\.\\d)`);
+        if (!re.test(plain)) problems.push(`answer should contain the number ${num}`);
+    }
+    if (t.allowedIds) {
+        const allowed = new Set(t.allowedIds);
+        const bad = ids.filter((id) => !allowed.has(id));
+        if (bad.length) problems.push(`${bad.length} ad(s) shown that don't match (e.g. ${bad[0]})`);
+    }
+    if (t.firstIn && !t.firstIn.includes(ids[0])) problems.push(`the first ad shown should be one of: ${t.firstIn.slice(0, 3).join(', ')}`);
+    return problems;
+}
 
 let passed = 0;
-let ran = 0;
-const failures = [];
-for (const [i, t] of TESTS.entries()) {
-    if (only.length && !only.includes(i + 1)) continue;
-    ran++;
+const failed = [];
+for (const t of todo) {
     const started = Date.now();
     let r;
     try {
@@ -38,21 +54,17 @@ for (const [i, t] of TESTS.entries()) {
         r = await res.json();
         if (!res.ok) throw new Error(r.error ?? `HTTP ${res.status}`);
     } catch (e) {
-        console.log(`\n${i + 1}. ❌ ${t.q}\n   request failed: ${e.message}`);
-        failures.push(i + 1);
+        console.log(`\n${t.n}. ❌ ${t.q}\n   request failed: ${e.message}`);
+        failed.push(t.n);
         continue;
     }
-    let verdict;
-    try {
-        verdict = t.check(r, T);
-    } catch (e) {
-        verdict = `check crashed: ${e.message}`;
-    }
-    const ok = verdict === true;
-    if (ok) passed++;
-    else failures.push(i + 1);
-    console.log(`\n${i + 1}. ${ok ? '✅' : '❌'} ${t.q}  (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+    const problems = check(t, r);
+    if (!problems.length) passed++;
+    else failed.push(t.n);
+    console.log(`\n${t.n}. ${problems.length ? '❌' : '✅'} ${t.q}  (${((Date.now() - started) / 1000).toFixed(1)}s${r.savedPlan ? ', saved plan' : ''})`);
+    console.log(`   Understood as: ${r.understood}`);
     console.log(r.answer.split('\n').map((l) => `   ${l}`).join('\n'));
-    if (!ok) console.log(`   ⚠ expected: ${verdict}`);
+    for (const p of problems) console.log(`   ⚠ ${p}`);
+    if (problems.length && r.plan) console.log(`   plan: ${JSON.stringify(r.plan)}`);
 }
-console.log(`\n${passed} / ${ran} passed.${failures.length ? ` Failed: ${failures.join(', ')}` : ''}`);
+console.log(`\n${passed} / ${todo.length} passed.${failed.length ? ` Failed: ${failed.join(', ')}` : ''}`);

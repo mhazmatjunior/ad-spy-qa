@@ -17,23 +17,23 @@ interface CitedAd {
 }
 
 interface AskResponse {
+    understood?: string;
     answer?: string;
-    total?: number;
+    matching?: number;
     allAds?: number;
+    savedPlan?: boolean;
     remaining?: number;
-    aiUsed?: boolean;
-    cached?: boolean;
     ads?: CitedAd[];
     error?: string;
 }
 
 const EXAMPLES = [
     'Which ads have been running the longest?',
-    'How many ads are creator / partnership ads?',
-    'Show me ads that use a discount or BOGO offer',
-    'Which brands test the most variants?',
-    'What hooks do the retinol ads use?',
-];
+    'What share of creator ads have a discount?',
+    'Average days running: creator vs non-creator ads',
+    'What is the most common offer?',
+    'Ads that mention collagen and peptides',
+]; 
 
 // Turns "text [1] more [2]" into text with links to the cited ads.
 function renderAnswer(answer: string, ads: CitedAd[]) {
@@ -117,12 +117,16 @@ export default function AskBox() {
 
             {res?.answer && (
                 <>
+                    {res.understood && (
+                        <div className="understood">
+                            Understood as: <strong>{res.understood}</strong>
+                        </div>
+                    )}
                     <div className="answer">{renderAnswer(res.answer, ads)}</div>
                     <div className="answer-meta">
-                        {typeof res.total === 'number' && typeof res.allAds === 'number' && `${res.total} of ${res.allAds} ads match. `}
                         {typeof res.remaining === 'number' && `${res.remaining} questions left today. `}
-                        {res.cached && 'Saved answer (free). '}
-                        All numbers are calculated from the data, not by the AI.
+                        {res.savedPlan && 'Asked before, so no AI was used. '}
+                        The AI only reads the question; every number is calculated from the data.
                     </div>
                     {ads.length > 0 && (
                         <div className="cited">

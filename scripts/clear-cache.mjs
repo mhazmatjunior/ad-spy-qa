@@ -1,4 +1,4 @@
-// Deletes all saved answers (run after changing labels or the answer code).
+// Deletes all saved question plans (and old saved answers). Next time each question is asked, the AI plans it again.
 // Run: npm run clear-cache
 import { createClient } from '@supabase/supabase-js';
 
@@ -8,9 +8,11 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     process.exit(1);
 }
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const { data, error } = await db.from('answer_cache').delete().neq('question_norm', '').select('question_norm');
-if (error) {
-    console.error('Failed:', error.message);
-    process.exit(1);
+for (const table of ['plan_cache', 'answer_cache']) {
+    const { data, error } = await db.from(table).delete().neq('question_norm', '').select('question_norm');
+    if (error) {
+        console.error(`${table}: ${error.message}`);
+        continue;
+    }
+    console.log(`${table}: deleted ${data.length} row(s).`);
 }
-console.log(`Deleted ${data.length} saved answer(s).`);

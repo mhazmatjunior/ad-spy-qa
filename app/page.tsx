@@ -2,9 +2,10 @@ import AdCard from './components/AdCard';
 import AskBox from './components/AskBox';
 import { AD_COLUMNS, db, type Ad } from '@/lib/supabase';
 import { ANGLE_TYPES, HOOK_TYPES, OFFER_TYPES, pretty } from '@/lib/labels';
-import { toWebSearch } from '@/lib/plan';
 
 export const dynamic = 'force-dynamic';
+
+const toWebSearch = (words: string[]) => words.join(' or ');
 
 const PAGE_SIZE = 30;
 const SORT_OPTIONS = {
