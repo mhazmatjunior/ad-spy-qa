@@ -1,90 +1,101 @@
-// A "plan" is how a question becomes a database query.
-// The AI fills in this structure; we clean it here, so it can only use allowed values.
-// No SQL text ever comes from the AI.
-import { ANGLE_TYPES, FORMATS, HOOK_TYPES, OFFER_TYPES } from './labels';
+// A "plan" is what a question becomes: filters for the search, plus what to calculate.
+// Plans are made by rules (lib/rules.ts). No SQL text and no numbers come from the AI.
 
-export const SORTS = ['winner_score', 'days_running', 'creative_variants', 'page_like_count', 'newest', 'longest_video', 'relevance'] as const;
+export const SORTS = ['winner_score', 'days_running', 'creative_variants', 'page_like_count', 'newest', 'longest_video'] as const;
 export type Sort = (typeof SORTS)[number];
 
+// What the answer should be
+//  list      - show matching ads
+//  count     - how many match (with % of all ads)
+//  percent   - what share of all ads match
+//  average   - average / median of a number field over the matching ads
+//  brands    - which brands have the most matching ads
+//  compare   - two or more named brands side by side
+//  unsupported - the data can't answer this (spend, reach, ...)
+export type Intent = 'list' | 'count' | 'percent' | 'average' | 'brands' | 'compare' | 'unsupported';
+
+export const METRICS = ['days_running', 'creative_variants', 'longest_video_sec', 'winner_score', 'page_like_count'] as const;
+export type Metric = (typeof METRICS)[number];
+
 export interface Plan {
-    intent: 'list' | 'count' | 'brands';
+    intent: Intent;
+    unsupportedReason: string | null;
+    metric: Metric | null; // for "average"
     keywords: string[];
-    brand: string | null;
+    brands: string[];
+    excludeBrands: string[];
     hookType: string | null;
     angleType: string | null;
+    excludeAngleType: string | null;
     offerTypes: string[];
+    excludeOfferTypes: string[];
     hasOffer: boolean | null;
     isPartnership: boolean | null;
     format: string | null;
+    hasVideo: boolean | null;
     minDays: number | null;
     maxDays: number | null;
     minVideoSec: number | null;
     maxVideoSec: number | null;
     sort: Sort;
+    sortExplicit: boolean;
     limit: number;
+    wantsAiNote: boolean; // "what hooks / why / patterns" questions get a short AI note (no numbers)
+    describes: string; // plain description of the filters, used in template sentences
 }
 
 export const EMPTY_PLAN: Plan = {
     intent: 'list',
+    unsupportedReason: null,
+    metric: null,
     keywords: [],
-    brand: null,
+    brands: [],
+    excludeBrands: [],
     hookType: null,
     angleType: null,
+    excludeAngleType: null,
     offerTypes: [],
+    excludeOfferTypes: [],
     hasOffer: null,
     isPartnership: null,
     format: null,
+    hasVideo: null,
     minDays: null,
     maxDays: null,
     minVideoSec: null,
     maxVideoSec: null,
     sort: 'winner_score',
+    sortExplicit: false,
     limit: 8,
+    wantsAiNote: false,
+    describes: '',
 };
-
-const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
-    typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null;
-
-const num = (v: unknown, min: number, max: number): number | null => {
-    const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
-    return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : null;
-};
-
-const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
-
-// Short, safe search words only: letters, numbers, spaces, apostrophes, hyphens, dots.
-function cleanKeywords(v: unknown): string[] {
-    if (!Array.isArray(v)) return [];
-    return v
-        .filter((k): k is string => typeof k === 'string')
-        .map((k) => k.replace(/[^\p{L}\p{N}\s'.-]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase())
-        .filter((k) => k.length >= 2 && k.length <= 40)
-        .slice(0, 5);
-}
-
-export function sanitizePlan(raw: Record<string, unknown> | null): Plan {
-    if (!raw) return { ...EMPTY_PLAN };
-    const brand = typeof raw.brand === 'string' ? raw.brand.replace(/[%_,()]/g, ' ').trim().slice(0, 60) : '';
-    return {
-        intent: raw.intent === 'count' ? 'count' : raw.intent === 'brands' ? 'brands' : 'list',
-        keywords: cleanKeywords(raw.keywords),
-        brand: brand || null,
-        hookType: oneOf(HOOK_TYPES, raw.hookType),
-        angleType: oneOf(ANGLE_TYPES, raw.angleType),
-        offerTypes: [oneOf(OFFER_TYPES, raw.offerType)].filter((x): x is NonNullable<typeof x> => x !== null),
-        hasOffer: bool(raw.hasOffer),
-        isPartnership: bool(raw.isPartnership),
-        format: oneOf(FORMATS, typeof raw.format === 'string' ? raw.format.toUpperCase() : null),
-        minDays: num(raw.minDays, 0, 5000),
-        maxDays: num(raw.maxDays, 0, 5000),
-        minVideoSec: num(raw.minVideoSec, 0, 3600),
-        maxVideoSec: num(raw.maxVideoSec, 0, 3600),
-        sort: oneOf(SORTS, raw.sort) ?? 'winner_score',
-        limit: num(raw.limit, 1, 15) ?? 8,
-    };
-}
 
 // Words joined with "or" for Postgres websearch: an ad matches if it has any of them.
 export function toWebSearch(keywords: string[]): string {
     return keywords.map((k) => (k.includes(' ') ? `"${k.replace(/"/g, '')}"` : k)).join(' or ');
+}
+
+// Parameters for the search_ads SQL function.
+export function toSearchParams(plan: Plan, mode: 'fulltext' | 'partial' | 'none'): Record<string, unknown> {
+    const clean = (s: string) => s.replace(/[%_\\]/g, ' ').trim();
+    return {
+        q: mode === 'fulltext' && plan.keywords.length ? toWebSearch(plan.keywords) : null,
+        partial: mode === 'partial' && plan.keywords.length ? clean(plan.keywords[0]) : null,
+        brands: plan.brands.map(clean),
+        excludeBrands: plan.excludeBrands.map(clean),
+        offerTypes: plan.offerTypes,
+        excludeOfferTypes: plan.excludeOfferTypes,
+        hasOffer: plan.hasOffer,
+        hookType: plan.hookType,
+        angleType: plan.angleType,
+        excludeAngleType: plan.excludeAngleType,
+        isPartnership: plan.isPartnership,
+        format: plan.format,
+        hasVideo: plan.hasVideo,
+        minDays: plan.minDays,
+        maxDays: plan.maxDays,
+        minVideoSec: plan.minVideoSec,
+        maxVideoSec: plan.maxVideoSec,
+    };
 }

@@ -19,7 +19,7 @@ interface CitedAd {
 interface AskResponse {
     answer?: string;
     total?: number;
-    note?: string | null;
+    allAds?: number;
     remaining?: number;
     aiUsed?: boolean;
     cached?: boolean;
@@ -119,10 +119,10 @@ export default function AskBox() {
                 <>
                     <div className="answer">{renderAnswer(res.answer, ads)}</div>
                     <div className="answer-meta">
-                        {typeof res.total === 'number' && `${res.total} matching ads in the database. `}
+                        {typeof res.total === 'number' && typeof res.allAds === 'number' && `${res.total} of ${res.allAds} ads match. `}
                         {typeof res.remaining === 'number' && `${res.remaining} questions left today. `}
                         {res.cached && 'Saved answer (free). '}
-                        {res.aiUsed === false && 'The AI is busy, so this is a plain answer from the data.'}
+                        All numbers are calculated from the data, not by the AI.
                     </div>
                     {ads.length > 0 && (
                         <div className="cited">

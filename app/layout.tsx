@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
     title: 'Ad Spy Q&A: ask questions about real Facebook ads',
-    description: 'Browse 300 live skincare ads with AI labels, and ask questions answered from the ads themselves.',
+    description: "Browse 300 real ads found by searching 'skincare' in the Meta Ad Library, with AI labels, and ask questions answered from the ads themselves.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <a href="/" className="logo">
                         Ad Spy <span>Q&amp;A</span>
                     </a>
-                    <span className="tagline">Real Facebook &amp; Instagram ads, labeled by AI. Ask anything.</span>
+                    <span className="tagline">300 real ads found by searching &lsquo;skincare&rsquo; in the Meta Ad Library, labeled by AI. Ask anything.</span>
                 </header>
                 <main>{children}</main>
                 <footer className="site-footer">

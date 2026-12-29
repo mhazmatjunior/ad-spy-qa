@@ -10,7 +10,8 @@
     "load-ads": "node --env-file=.env.local scripts/load-ads.mjs",
     "label-ads": "node --env-file=.env.local scripts/label-ads.mjs",
     "test-questions": "node --env-file=.env.local scripts/test-questions.mjs",
-    "check-keys": "node --env-file=.env.local scripts/check-keys.mjs"
+    "check-keys": "node --env-file=.env.local scripts/check-keys.mjs",
+    "clear-cache": "node --env-file=.env.local scripts/clear-cache.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

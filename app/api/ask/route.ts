@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
         const payload = {
             answer: result.answer,
             total: result.total,
-            note: result.note,
+            allAds: result.allAds,
             aiUsed: result.aiUsed,
             ads: result.ads.map((a) => ({
                 id: a.ad_archive_id,
@@ -75,8 +75,8 @@ export async function POST(req: NextRequest) {
                 adLibraryUrl: a.ad_library_url,
             })),
         };
-        // Only AI-written answers are saved; plain fallback answers are free to rebuild later.
-        if (result.aiUsed) await saveAnswer(question, payload);
+        // Save the answer, unless it needed the AI note and didn't get it (so it can be retried later).
+        if (result.aiUsed || !result.plan.wantsAiNote) await saveAnswer(question, payload);
         return send({ ...payload, remaining: limit.remaining });
     } catch (err) {
         console.error('ask failed', err);

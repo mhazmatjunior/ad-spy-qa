@@ -1,6 +1,8 @@
 // Adds AI labels (hook, angle, offer, audience, why it works) to ads that don't have them yet.
-// Run: npm run label-ads            (all unlabeled ads, best ads first)
-//      npm run label-ads -- 60      (only the next 60)
+// Run: npm run label-ads                                  (all unlabeled ads, best ads first)
+//      npm run label-ads -- 60                            (only the next 60)
+//      npm run label-ads -- --relabel "Shippsy,GloMelanin" (label these brands' ads again)
+//      npm run label-ads -- --check-hooks                 (find hooks not taken from the ad's own text, relabel them)
 //
 // Built for Groq's free limits (100 requests/day, 10/minute, 8,000 tokens/minute, shared with your other projects):
 // - 10 ads per request, so all 300 ads take about 30 requests.
@@ -22,7 +24,10 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !GROQ_API_KEY) {
     process.exit(1);
 }
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-const max = Number(process.argv[2]) || 100000;
+const args = process.argv.slice(2);
+const relabelArg = args.includes('--relabel') ? args[args.indexOf('--relabel') + 1] ?? '' : '';
+const checkHooks = args.includes('--check-hooks');
+const max = Number(args.find((a) => /^\d+$/.test(a))) || 100000;
 
 const SYSTEM = `You label Facebook/Instagram ads for a marketing research tool.
 For EACH ad, return labels using ONLY these allowed values:
@@ -30,12 +35,14 @@ For EACH ad, return labels using ONLY these allowed values:
 - angle_type: ${ANGLE_TYPES.join(', ')}
 - offer_type: ${OFFER_TYPES.join(', ')} ("none" if the ad has no deal, freebie, trial, bundle or guarantee)
 Also write (short!):
-- hook: the opening line or idea that grabs attention, from the ad (max 12 words)
+- hook: the opening words that grab attention, COPIED from THAT ad's own headline or text (max 12 words). Never use words from another ad.
 - angle: the main persuasion angle (max 12 words)
 - offer: the exact offer in a few words, or null if offer_type is "none"
 - audience: who it targets (max 8 words)
 - why_it_works: one sentence (max 20 words)
 Only use what is in the ad. Don't invent offers.
+An offer is a deal on the product: a price cut, a free product or gift with purchase, free shipping, a trial, a bundle or a guarantee.
+A free account, free sign-up, free app, free download, free quiz or free consultation is NOT an offer ("none").
 Return ONLY JSON: {"labels":[{"id":"<ad id>","hook_type":"","hook":"","angle_type":"","angle":"","offer_type":"","offer":null,"audience":"","why_it_works":""}]}`;
 
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -118,10 +125,45 @@ async function groq(user, maxTokens) {
 }
 
 const pick = (list, v, fallback) => (list.includes(v) ? v : fallback);
+
+// A hook is valid only if (almost) all of its words appear in THIS ad's own text.
+const words = (t) => (t ?? '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length >= 3);
+function hookIsFromAd(hook, ad) {
+    if (!hook) return true;
+    const own = new Set(words(`${ad.title ?? ''} ${ad.body ?? ''} ${ad.cta_text ?? ''}`));
+    const hw = words(hook);
+    if (!hw.length) return true;
+    return hw.filter((w) => own.has(w)).length / hw.length >= 0.8;
+}
 const short = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+
+if (relabelArg) {
+    const names = relabelArg.split(',').map((n) => n.trim()).filter(Boolean);
+    for (const name of names) {
+        const { data, error } = await db
+            .from('ads')
+            .update({ labeled_at: null })
+            .ilike('brand_name', name.replace(/[%_]/g, ' '))
+            .select('ad_archive_id');
+        if (error) throw new Error(error.message);
+        console.log(`${name}: ${data.length} ad(s) will be labeled again`);
+    }
+}
+if (checkHooks) {
+    const { data, error } = await db.from('ads').select('ad_archive_id, brand_name, title, body, cta_text, hook').not('hook', 'is', null).limit(10000);
+    if (error) throw new Error(error.message);
+    const bad = data.filter((a) => !hookIsFromAd(a.hook, a));
+    for (const a of bad) {
+        console.log(`  hook not in its own ad: ${a.brand_name}: "${a.hook}"`);
+        await db.from('ads').update({ labeled_at: null }).eq('ad_archive_id', a.ad_archive_id);
+    }
+    console.log(`${bad.length} ad(s) with a hook that isn't in their own text will be labeled again`);
+}
 
 let done = 0;
 let defaults = 0;
+let hooksDropped = 0;
+const singleRetry = new Set(); // ads whose hook failed in a batch: retried alone once
 let skipRetry = new Set(); // ads the AI skipped once: retry them alone at the end of this run
 while (done < max) {
     const { data: ads, error } = await db
@@ -133,6 +175,9 @@ while (done < max) {
         .limit(Math.min(BATCH, max - done));
     if (error) throw new Error(error.message);
     if (!ads || ads.length === 0) break;
+    // An ad whose hook failed the check goes alone, so other ads' text can't mix into it.
+    const retryOne = ads.find((a) => singleRetry.has(a.ad_archive_id));
+    if (retryOne) ads.splice(0, ads.length, retryOne);
 
     const user = ads
         .map(
@@ -155,10 +200,19 @@ while (done < max) {
             skipRetry.add(a.ad_archive_id);
             continue;
         }
+        let hook = short(l?.hook, 160);
+        if (hook && !hookIsFromAd(hook, a)) {
+            if (!singleRetry.has(a.ad_archive_id)) {
+                singleRetry.add(a.ad_archive_id); // try this ad again on its own
+                continue;
+            }
+            hook = null; // still not from its own text: keep the other labels, drop the hook
+            hooksDropped++;
+        }
         const offerType = pick(OFFER_TYPES, l?.offer_type, 'none');
         const row = {
             hook_type: pick(HOOK_TYPES, l?.hook_type, 'other'),
-            hook: short(l?.hook, 160),
+            hook,
             angle_type: pick(ANGLE_TYPES, l?.angle_type, 'other'),
             angle: short(l?.angle, 160),
             offer_type: offerType,
@@ -172,7 +226,7 @@ while (done < max) {
         if (upErr) throw new Error(upErr.message);
         done++;
     }
-    console.log(`Labeled ${done} ads${defaults ? ` (${defaults} got default labels)` : ''}`);
+    console.log(`Labeled ${done} ads${defaults ? ` (${defaults} got default labels)` : ''}${hooksDropped ? ` (${hooksDropped} hooks dropped: not in the ad's text)` : ''}`);
     await sleep(6.5); // stay under 10 requests a minute
 }
 
