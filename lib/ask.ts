@@ -52,7 +52,7 @@ export interface AskResult {
     aiUsed: boolean;
 }
 
-export async function answerQuestion(question: string): Promise<AskResult> {
+export async function answerQuestion(question: string, aiAllowed = true): Promise<AskResult> {
     const [brands, all] = await Promise.all([knownBrands(), totalAds()]);
     const plan = ruleBasedPlan(question, brands);
 
@@ -67,7 +67,7 @@ export async function answerQuestion(question: string): Promise<AskResult> {
     let answer = composed.text;
     let aiUsed = false;
 
-    if (plan.wantsAiNote && shown.length >= 2) {
+    if (plan.wantsAiNote && aiAllowed && shown.length >= 2) {
         try {
             const out = await chatJson(NOTE_SYSTEM, `Question: ${question}\n\nAds:\n${shown.map((a, i) => describeForNote(a, i + 1)).join('\n')}`, 600);
             const note = typeof out?.note === 'string' ? cleanAiNote(out.note, shown.length) : '';

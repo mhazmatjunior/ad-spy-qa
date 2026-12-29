@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { answerQuestion } from '@/lib/ask';
 import { getCachedAnswer, saveAnswer } from '@/lib/cache';
-import { checkLimits, hashIp, logQuestion } from '@/lib/ratelimit';
+import { checkLimits, hashIp, logQuestion, markUsedAi } from '@/lib/ratelimit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -51,11 +51,12 @@ export async function POST(req: NextRequest) {
         const limit = await checkLimits(isTest ? `test-${visitorId}` : visitorId, isTest ? 'test' : ipHash, isTest);
         if (!limit.ok) return send({ error: limit.reason, remaining: 0 }, 429);
 
-        // Log before answering, so failed or slow questions still count toward the limit.
-        await logQuestion(isTest ? 'test' : visitorId, isTest ? 'test' : ipHash, question);
+        // Log before answering, so failed or slow questions still count toward the visitor's limit.
+        const logId = await logQuestion(isTest ? 'test' : visitorId, isTest ? 'test' : ipHash, question);
 
-        // 3) Answer (one AI request at most)
-        const result = await answerQuestion(question);
+        // 3) Answer. Numbers come from code; the AI note (one request at most) only if today's AI cap allows.
+        const result = await answerQuestion(question, limit.aiAllowed);
+        if (result.aiUsed) await markUsedAi(logId);
         const payload = {
             answer: result.answer,
             total: result.total,
